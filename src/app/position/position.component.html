@@ -3,7 +3,16 @@
   <div *ngIf="isLoading" class="status-card loading">
     <div class="spinner"></div>
     <p>A verificar a sua posição na fila...</p>
-    <button class="btn-logout" (click)="fazerLogout()">Sair e remover música da fila</button>
+    <button class="btn-logout" (click)="fazerLogout()" aria-label="Sair e remover a música da fila">
+      <span class="btn-logout-action">
+        <svg class="btn-logout-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <path d="M10 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h5" fill="none" stroke="#ff4fb3" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+          <path d="M14 8l4 4-4 4M18 12H9" fill="none" stroke="#ff4fb3" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+        <strong>Sair</strong>
+      </span>
+      <span>e remover música da fila</span>
+    </button>
   </div>
 
 
@@ -51,5 +60,14 @@
 
   </div>
 
-  <button class="btn-logout" (click)="fazerLogout()">Sair e remover música da fila</button>
+  <button class="btn-logout" type="button" (click)="fazerLogout()" aria-label="Sair e remover a música da fila">
+    <span class="btn-logout-action">
+      <svg class="btn-logout-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+        <path d="M10 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h5" fill="none" stroke="#ff4fb3" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+        <path d="M14 8l4 4-4 4M18 12H9" fill="none" stroke="#ff4fb3" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+      </svg>
+      <strong>Sair</strong>
+    </span>
+    <span>e remover música da fila</span>
+  </button>
 </div>
