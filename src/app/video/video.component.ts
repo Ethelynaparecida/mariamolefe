@@ -496,9 +496,30 @@ export class VideoComponent implements OnInit {
 
     if (this.canReplaceCurrentSong && this.currentQueuePosition > 1) {
       this.isReplacingCurrentSong = true;
-      this.apiService.removeUserSong(telefoneUsuario).subscribe({
-        next: () => this.finalizarAdicaoNaFila(videoId, videoTitle, nomeUsuario, telefoneUsuario, thumbnailUrl),
-        error: () => this.finalizarAdicaoNaFila(videoId, videoTitle, nomeUsuario, telefoneUsuario, thumbnailUrl),
+      this.apiService.replaceSong(
+        videoId,
+        videoTitle,
+        nomeUsuario,
+        telefoneUsuario,
+        thumbnailUrl
+      ).subscribe({
+        next: (response) => {
+          const posicao = Number(response?.position ?? this.currentQueuePosition);
+          this.loginService.salvarPosicao(String(posicao));
+          this.currentQueuePosition = posicao;
+          this.canReplaceCurrentSong = false;
+          this.isReplacingCurrentSong = false;
+          this.router.navigate(['/fila']);
+        },
+        error: (err) => {
+          console.error('Erro ao trocar música:', err);
+          this.isReplacingCurrentSong = false;
+          if (err.status === 409) {
+            alert('A música não pode ser trocada entre as próximas posições.');
+          } else {
+            alert('Não foi possível trocar a música. Tente novamente.');
+          }
+        }
       });
       return;
     }

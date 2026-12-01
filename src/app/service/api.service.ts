@@ -238,4 +238,15 @@ export class ApiService {
   clearVideoError(): Observable<any> {
     return this.http.post(`${this.BASE_URL}/queue/error/clear`, {});
   }
+
+  replaceSong(videoId: string, titulo: string, nome: string, telefone: string, thumbnailUrl?: string): Observable<any> {
+    const body = {
+      videoId,
+      titulo,
+      nome,
+      telefone,
+      thumbnailUrl: thumbnailUrl || this.buildYoutubeThumbnailUrl(videoId)
+    };
+    return this.http.post(`${this.BASE_URL}/queue/replace`, body);
+  }
 }
