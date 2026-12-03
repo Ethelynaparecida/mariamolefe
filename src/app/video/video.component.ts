@@ -560,6 +560,10 @@ export class VideoComponent implements OnInit {
             alert(
               'Desculpe, a fila de músicas está fechada pelo admin neste momento. Tente novamente mais tarde.'
             );
+          } else if (err.status === 410) {
+            alert('Este vídeo foi removido ou não está mais disponível no YouTube. Escolha outro vídeo.');
+          } else if (err.status === 502) {
+            alert('Não foi possível validar o vídeo agora. Tente novamente em alguns segundos.');
           } else {
             alert('Ocorreu um erro ao adicionar a música.');
           }
