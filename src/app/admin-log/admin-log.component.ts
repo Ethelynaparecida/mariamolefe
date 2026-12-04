@@ -95,6 +95,10 @@ export class AdminLogComponent implements OnInit {
   private getFilaAtivaOrdenada(): any[] {
     const itemAtual = this.getItemAtualEmExecucao();
     const ativos = this.logData.filter((item) => {
+      if (!this.estaAtivoNasUltimas24Horas(item)) {
+        return false;
+      }
+
       if (item?.motivoCancelamento) {
         return false;
       }
@@ -267,5 +271,19 @@ export class AdminLogComponent implements OnInit {
       return '---';
     }
     return this.datePipe.transform(data, 'dd/MM HH:mm:ss') || '---';
+  }
+
+  private estaAtivoNasUltimas24Horas(item: any): boolean {
+    if (!item || item.horarioExibicao || item.motivoCancelamento) {
+      return true;
+    }
+
+    const cadastro = new Date(item.horarioCadastro ?? 0).getTime();
+    if (!Number.isFinite(cadastro) || cadastro <= 0) {
+      return false;
+    }
+
+    const limite = Date.now() - (24 * 60 * 60 * 1000);
+    return cadastro >= limite;
   }
 }
