@@ -19,6 +19,8 @@ export class AdminLogComponent implements OnInit {
   public sortColumn: string = 'horarioCadastro';
   public sortDirection: 'asc' | 'desc' = 'desc';
 
+  private filaAtivaPersistente: any[] = [];
+
   constructor(
     private apiService: ApiService,
     private datePipe: DatePipe 
@@ -30,6 +32,16 @@ export class AdminLogComponent implements OnInit {
 
   carregarLog(): void {
     this.isLoading = true;
+
+    this.apiService.getQueueView().subscribe({
+      next: (fila) => {
+        this.filaAtivaPersistente = Array.isArray(fila) ? fila : [];
+      },
+      error: () => {
+        this.filaAtivaPersistente = [];
+      }
+    });
+
     this.apiService.getLogDoDia().subscribe({
       next: (data) => {
         this.logData = this.ordenarListaPadrao(data ?? []);
@@ -93,35 +105,21 @@ export class AdminLogComponent implements OnInit {
   }
 
   private getFilaAtivaOrdenada(): any[] {
-    const itemAtual = this.getItemAtualEmExecucao();
-    const ativos = this.logData.filter((item) => {
-      if (!this.estaAtivoNasUltimas24Horas(item)) {
-        return false;
-      }
+    if (this.filaAtivaPersistente.length > 0) {
+      return [...this.filaAtivaPersistente].map((musica, index) => ({
+        nomeUsuario: musica?.nomeUsuario || '---',
+        telefoneUsuario: musica?.telefoneUsuario || '---',
+        ipUsuario: musica?.ipUsuario || null,
+        titulo: musica?.titulo || '---',
+        videoId: musica?.videoId || null,
+        horarioCadastro: musica?.horarioEntrada || null,
+        horarioExibicao: index === 0 ? musica?.horarioExibicao || null : null,
+        motivoCancelamento: null,
+        posicaoFilaPersistente: index
+      }));
+    }
 
-      if (item?.motivoCancelamento) {
-        return false;
-      }
-
-      if (item === itemAtual) {
-        return true;
-      }
-
-      if (item?.horarioExibicao) {
-        return false;
-      }
-
-      return true;
-    });
-
-    return [...ativos].sort((a, b) => {
-      if (a === itemAtual) return -1;
-      if (b === itemAtual) return 1;
-
-      const valorA = new Date(a?.horarioCadastro ?? 0).getTime();
-      const valorB = new Date(b?.horarioCadastro ?? 0).getTime();
-      return valorA - valorB;
-    });
+    return [];
   }
 
   private getPosicaoNumerica(item: any): number {
@@ -271,19 +269,5 @@ export class AdminLogComponent implements OnInit {
       return '---';
     }
     return this.datePipe.transform(data, 'dd/MM HH:mm:ss') || '---';
-  }
-
-  private estaAtivoNasUltimas24Horas(item: any): boolean {
-    if (!item || item.horarioExibicao || item.motivoCancelamento) {
-      return true;
-    }
-
-    const cadastro = new Date(item.horarioCadastro ?? 0).getTime();
-    if (!Number.isFinite(cadastro) || cadastro <= 0) {
-      return false;
-    }
-
-    const limite = Date.now() - (24 * 60 * 60 * 1000);
-    return cadastro >= limite;
   }
 }
