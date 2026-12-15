@@ -33,7 +33,7 @@ export class AdminLogComponent implements OnInit {
   carregarLog(): void {
     this.isLoading = true;
 
-    this.apiService.getQueueView().subscribe({
+    this.apiService.getQueueView(true).subscribe({
       next: (fila) => {
         this.filaAtivaPersistente = Array.isArray(fila) ? fila : [];
       },
@@ -127,18 +127,7 @@ export class AdminLogComponent implements OnInit {
       return Number.MAX_SAFE_INTEGER;
     }
 
-    const filaAtiva = this.getFilaAtivaOrdenada();
-    const index = filaAtiva.findIndex((registro) => registro === item);
-
-    if (index === -1) {
-      return Number.MAX_SAFE_INTEGER;
-    }
-
-    if (item === this.getItemAtualEmExecucao()) {
-      return 0;
-    }
-
-    return index;
+    return item.posicaoFilaPersistente ?? Number.MAX_SAFE_INTEGER;
   }
 
   getFilaAtiva(): any[] {

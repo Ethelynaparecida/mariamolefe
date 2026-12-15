@@ -51,6 +51,7 @@
 
     input {
       flex-grow: 1;
+      min-width: 0;
       padding: 15px 16px;
       font-size: 1rem;
       border: none;
@@ -87,6 +88,34 @@
         cursor: not-allowed;
       }
     }
+  }
+
+  .youtube-search {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    width: 100%;
+    min-height: 48px;
+    margin: -8px 0 20px;
+    border: 0;
+    border-radius: 14px;
+    color: white;
+    background: #c50928;
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 3px 16px #c5092833;
+
+    &:hover { background: #dc1030; }
+    &:focus-visible { outline: 2px solid var(--pink); outline-offset: 3px; }
+    &:disabled { cursor: wait; opacity: .8; }
+  }
+
+  .results-heading {
+    margin: 0 0 20px;
+    font-size: 1rem;
+    color: var(--text);
   }
 
   .suggestion-list {

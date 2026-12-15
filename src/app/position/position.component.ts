@@ -124,6 +124,10 @@ export class PositionComponent implements OnInit, OnDestroy {
   }
 
   fazerLogout(): void {
+    if (!window.confirm('Você deseja mesmo sair do karaokê e remover sua música da fila?\n\nEssa ação não pode ser desfeita.')) {
+      return;
+    }
+
     this.stopPolling();
     this.loginService.fazerLogout();
   }

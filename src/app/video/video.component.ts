@@ -1,8 +1,10 @@
+import { Subscription, switchMap, timer } from 'rxjs';
 import {
   Component,
   ElementRef,
   HostListener,
   OnInit,
+  OnDestroy,
   ViewChild,
 } from '@angular/core';
 import {
@@ -23,7 +25,7 @@ import { LoginService } from '../service/login.service';
   templateUrl: './video.component.html',
   styleUrls: ['./video.component.less'],
 })
-export class VideoComponent implements OnInit {
+export class VideoComponent implements OnInit, OnDestroy {
   @ViewChild('searchContainer') searchContainer?: ElementRef<HTMLDivElement>;
 
   searchForm: FormGroup;
@@ -33,7 +35,8 @@ export class VideoComponent implements OnInit {
   topSongs: any[] = [];
   isLoading: boolean = false;
   isTopSongsLoading: boolean = false;
-  searchPerformed: boolean = false;
+  source: 'catalog' | 'youtube' | null = null;
+  searchFailed = false;
   selectedSuggestionIndex: number = -1;
   currentQueuePosition: number = -2;
   canReplaceCurrentSong: boolean = false;
@@ -44,7 +47,7 @@ export class VideoComponent implements OnInit {
     artista: '',
     videoId: '',
   };
-  private queryDebounceTimer: any = null;
+  private pendingSearch?: Subscription;
 
   private usuarioLogado: {
     nome: string;
@@ -71,10 +74,7 @@ export class VideoComponent implements OnInit {
 
     const target = event.target as Node;
     if (!this.searchContainer.nativeElement.contains(target)) {
-      this.localSuggestions = [];
-      this.youtubeResults = [];
-      this.searchResults = [];
-      this.selectedSuggestionIndex = -1;
+      this.resetSearch();
     }
   }
 
@@ -111,45 +111,64 @@ export class VideoComponent implements OnInit {
     });
   }
 
+  get query(): string {
+    return (this.searchForm.get('query')?.value ?? '').trim();
+  }
+
+  ngOnDestroy(): void {
+    this.pendingSearch?.unsubscribe();
+  }
+
+  private resetSearch(): void {
+    this.pendingSearch?.unsubscribe();
+    this.source = null;
+    this.searchFailed = false;
+    this.isLoading = false;
+    this.localSuggestions = [];
+    this.youtubeResults = [];
+    this.searchResults = [];
+    this.selectedSuggestionIndex = -1;
+  }
+
   onQueryInput(): void {
-    const query = (this.searchForm.get('query')?.value ?? '').trim();
+    this.runSearch('catalog');
+  }
 
-    if (!query) {
-      this.searchPerformed = false;
-      this.localSuggestions = [];
-      this.youtubeResults = [];
-      this.searchResults = [];
-      this.selectedSuggestionIndex = -1;
-      if (this.queryDebounceTimer) {
-        clearTimeout(this.queryDebounceTimer);
-      }
-      return;
-    }
+  onSearch(): void {
+    if (this.isLoading && this.source === 'youtube') return;
+    this.runSearch('youtube');
+  }
 
-    if (this.queryDebounceTimer) {
-      clearTimeout(this.queryDebounceTimer);
-    }
+  private runSearch(source: 'catalog' | 'youtube'): void {
+    const query = this.query;
+    this.resetSearch();
+    if (!query) return;
 
-    this.searchPerformed = true;
+    this.source = source;
     this.isLoading = true;
-    this.queryDebounceTimer = setTimeout(() => {
-      this.apiService.getLocalSearchSuggestions(query).subscribe({
-        next: (results) => {
-          this.localSuggestions = this.normalizeSearchResults(results)
-            .slice()
-            .sort((a, b) => Number(b.score ?? 0) - Number(a.score ?? 0));
-          this.searchResults = this.localSuggestions;
-          this.selectedSuggestionIndex = this.searchResults.length > 0 ? 0 : -1;
-          this.isLoading = false;
-        },
-        error: () => {
-          this.localSuggestions = [];
-          this.searchResults = [];
-          this.selectedSuggestionIndex = -1;
-          this.isLoading = false;
-        },
-      });
-    }, 300);
+    const local = source === 'catalog';
+    const request = local
+      ? timer(300).pipe(switchMap(() => this.apiService.getLocalSearchSuggestions(query)))
+      : this.apiService.buscarVideos(query);
+
+    this.pendingSearch = request.subscribe({
+      next: (results) => {
+        const items = this.normalizeSearchResults(results);
+        this.searchResults = (local ? items.slice() : items.slice(0, 10))
+          .sort((a, b) => Number(b.score ?? 0) - Number(a.score ?? 0));
+        if (local) {
+          this.localSuggestions = this.searchResults;
+          this.selectedSuggestionIndex = this.searchResults.length ? 0 : -1;
+        } else {
+          this.youtubeResults = this.searchResults;
+        }
+        this.isLoading = false;
+      },
+      error: () => {
+        this.searchFailed = true;
+        this.isLoading = false;
+      },
+    });
   }
 
   private normalizeSearchResults(raw: any): any[] {
@@ -345,9 +364,8 @@ export class VideoComponent implements OnInit {
       return;
     }
 
+    this.resetSearch();
     this.searchForm.patchValue({ query: titulo });
-    this.searchResults = [];
-    this.selectedSuggestionIndex = -1;
 
     this.apiService.getQueueView().subscribe({
       next: (queue) => {
@@ -439,43 +457,6 @@ export class VideoComponent implements OnInit {
     return null;
   }
 
-  onSearch(): void {
-    const query = (this.searchForm.get('query')?.value ?? '').trim();
-
-    if (!query) {
-      this.searchResults = [];
-      this.searchPerformed = false;
-      return;
-    }
-
-    if (this.queryDebounceTimer) {
-      clearTimeout(this.queryDebounceTimer);
-    }
-
-    this.localSuggestions = [];
-    this.youtubeResults = [];
-    this.searchResults = [];
-    this.selectedSuggestionIndex = -1;
-    this.isLoading = true;
-    this.searchPerformed = true;
-
-    this.apiService.buscarVideos(query).subscribe({
-      next: (results) => {
-        this.youtubeResults = this.normalizeSearchResults(results)
-          .slice(0, 10)
-          .sort((a, b) => Number(b.score ?? 0) - Number(a.score ?? 0));
-        this.searchResults = this.youtubeResults;
-        this.isLoading = false;
-      },
-      error: (err) => {
-        console.error('Erro ao buscar vídeos:', err);
-        this.youtubeResults = [];
-        this.searchResults = [];
-        this.isLoading = false;
-      },
-    });
-  }
-
   adicionarMusica(video: any): void {
     if (!this.usuarioLogado) {
       alert('Erro: não foi possível identificar o utilizador. A fazer logout.');
@@ -544,7 +525,7 @@ export class VideoComponent implements OnInit {
           this.currentQueuePosition = Number.isFinite(posicaoNumerica) ? posicaoNumerica : this.currentQueuePosition;
           this.canReplaceCurrentSong = false;
           this.isReplacingCurrentSong = false;
-          this.searchPerformed = false;
+          this.resetSearch();
           this.searchResults = [];
           this.localSuggestions = [];
           this.youtubeResults = [];

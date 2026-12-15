@@ -10,19 +10,41 @@
     <div class="form-group search-box">
       <input
         type="text"
+        aria-label="Nome da música ou artista"
+        enterkeyhint="search"
         formControlName="query"
         placeholder="Nome da música ou artista..."
         (input)="onQueryInput()"
       >
-      <button type="submit" [disabled]="searchForm.invalid || isLoading">
-        <span *ngIf="!isLoading">Buscar</span>
-        <span *ngIf="isLoading">Buscando...</span>
+      <button *ngIf="!query" type="submit" disabled>Buscar</button>
+    </div>
+
+    <ng-template #youtubeButton>
+      <button class="youtube-search" type="submit" [disabled]="isLoading && source === 'youtube'">
+        <svg viewBox="0 0 24 18" width="24" height="18" aria-hidden="true">
+          <rect width="24" height="18" rx="5" fill="white"/>
+          <path d="M10 5v8l7-4z" fill="#c50928"/>
+        </svg>
+        {{ isLoading && source === 'youtube' ? 'Buscando no YouTube…' : 'Buscar no YouTube' }}
       </button>
+    </ng-template>
+
+    <ng-container *ngIf="query"><ng-container *ngTemplateOutlet="youtubeButton"></ng-container></ng-container>
+
+    <div role="status">
+      <p *ngIf="isLoading">{{ source === 'catalog' ? 'Consultando o catálogo…' : 'Consultando o YouTube…' }}</p>
+      <p *ngIf="searchFailed">{{ source === 'catalog'
+        ? 'Não foi possível consultar o catálogo. Tente buscar no YouTube.'
+        : 'Não foi possível consultar o YouTube. Tente novamente.' }}</p>
+      <p *ngIf="source && !isLoading && !searchFailed && !searchResults.length">{{ source === 'catalog'
+        ? 'Não encontramos essa música no catálogo. Use o botão acima para buscar no YouTube.'
+        : 'Nenhum resultado no YouTube. Tente outro nome de música ou artista.' }}</p>
+      <h3 *ngIf="searchResults.length" class="results-heading">{{ source === 'catalog' ? 'Sugestões do nosso catálogo' : 'Resultados do YouTube' }}</h3>
     </div>
 
     <ul
       class="suggestion-list"
-      *ngIf="searchForm.get('query')?.value?.trim() && !isLoading && searchResults.length > 0"
+      *ngIf="searchResults.length > 0"
     >
       <li
         *ngFor="let suggestion of searchResults; let i = index"
@@ -51,12 +73,9 @@
       </li>
     </ul>
 
-    <div *ngIf="isLoading" class="loading-spinner">
-      <p>Consultando sugestões locais...</p>
-    </div>
-
-    <div *ngIf="!isLoading && searchPerformed && searchForm.get('query')?.value?.trim() && searchResults.length === 0" class="no-results">
-      <p>Essa é nova, ótima escolha.</p>
+    <div *ngIf="source === 'catalog' && searchResults.length" class="more-results">
+      <p>Não encontrou a versão que procura?</p>
+      <ng-container *ngTemplateOutlet="youtubeButton"></ng-container>
     </div>
   </form>
 

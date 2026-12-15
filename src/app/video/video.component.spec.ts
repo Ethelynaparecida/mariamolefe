@@ -1,4 +1,4 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { of } from 'rxjs';
 import { Router } from '@angular/router';
 
@@ -15,6 +15,7 @@ describe('VideoComponent', () => {
 
   beforeEach(async () => {
     apiService = jasmine.createSpyObj<ApiService>('ApiService', [
+      'verPosicao',
       'buscarVideos',
       'getLocalSearchSuggestions',
       'getTopSongsLast30Days',
@@ -29,6 +30,7 @@ describe('VideoComponent', () => {
     ]);
     router = jasmine.createSpyObj<Router>('Router', ['navigate']);
 
+    apiService.verPosicao.and.returnValue(of({ position: -2 }));
     loginService.estaLogado.and.returnValue(true);
     loginService.getUsuarioLogado.and.returnValue({
       nome: 'Teste',
@@ -57,6 +59,42 @@ describe('VideoComponent', () => {
     component = fixture.componentInstance;
     fixture.detectChanges();
   });
+
+  it('switches between the inline button and YouTube search', fakeAsync(() => {
+    const root = fixture.nativeElement;
+    const input = root.querySelector('input');
+    const type = (value: string) => {
+      input.value = value;
+      input.dispatchEvent(new Event('input'));
+      fixture.detectChanges();
+    };
+    expect(root.querySelector('.search-box button').textContent).toContain('Buscar');
+    type('bel');
+    expect(root.querySelector('.search-box button')).toBeNull();
+    expect(root.querySelector('.youtube-search').textContent).toContain('Buscar no YouTube');
+    tick(300);
+    fixture.detectChanges();
+    expect(apiService.buscarVideos).not.toHaveBeenCalled();
+    expect(root.querySelectorAll('.youtube-search').length).toBe(2);
+    apiService.buscarVideos.and.returnValue(of([]));
+    root.querySelector('.more-results button').click();
+    fixture.detectChanges();
+    expect(apiService.buscarVideos).toHaveBeenCalledOnceWith('bel');
+    expect(root.textContent).toContain('Nenhum resultado no YouTube');
+    type(' ');
+    expect(root.querySelector('.youtube-search')).toBeNull();
+    expect(root.querySelector('.search-box button')).toBeTruthy();
+  }));
+
+  it('allows immediate submission before the catalog responds', fakeAsync(() => {
+    apiService.buscarVideos.and.returnValue(of([]));
+    component.searchForm.patchValue({query: 'Caju'});
+    component.onQueryInput();
+    component.onSearch();
+    tick(400);
+    expect(apiService.getLocalSearchSuggestions).not.toHaveBeenCalled();
+    expect(apiService.buscarVideos).toHaveBeenCalledOnceWith('Caju');
+  }));
 
   it('should create', () => {
     expect(component).toBeTruthy();
