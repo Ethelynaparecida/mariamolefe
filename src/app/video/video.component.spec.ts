@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
-import { of } from 'rxjs';
+import { of, Subject, throwError } from 'rxjs';
 import { Router } from '@angular/router';
 
 import { VideoComponent } from './video.component';
@@ -86,14 +86,56 @@ describe('VideoComponent', () => {
     expect(root.querySelector('.search-box button')).toBeTruthy();
   }));
 
-  it('allows immediate submission before the catalog responds', fakeAsync(() => {
-    apiService.buscarVideos.and.returnValue(of([]));
-    component.searchForm.patchValue({query: 'Caju'});
-    component.onQueryInput();
+  it('waits for the catalog and locks the input only during YouTube search', fakeAsync(() => {
+    const catalog = new Subject<any[]>();
+    const youtube = new Subject<any[]>();
+    apiService.getLocalSearchSuggestions.and.returnValue(catalog);
+    apiService.buscarVideos.and.returnValue(youtube);
+    const root = fixture.nativeElement;
+    const input = root.querySelector('input');
+    input.value = 'Caju';
+    input.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    const button = root.querySelector('.youtube-search');
+    expect(button.disabled).toBeTrue();
     component.onSearch();
-    tick(400);
-    expect(apiService.getLocalSearchSuggestions).not.toHaveBeenCalled();
+    tick(300);
+    expect(input.readOnly).toBeFalse();
+    button.click();
+    component.onSearch();
+    expect(apiService.buscarVideos).not.toHaveBeenCalled();
+    catalog.next([]);
+    fixture.detectChanges();
+    expect(button.disabled).toBeFalse();
+    button.click();
+    fixture.detectChanges();
+    expect(input.readOnly).toBeTrue();
+    expect(button.disabled).toBeTrue();
+    document.body.click();
+    component.onSearch();
     expect(apiService.buscarVideos).toHaveBeenCalledOnceWith('Caju');
+    youtube.next([{ titulo: 'Caju', videoId: 'abc' }]);
+    fixture.detectChanges();
+    expect(root.querySelector('.suggestion-title').textContent).toContain('Caju');
+    expect(input.readOnly).toBeFalse();
+    expect(button.disabled).toBeFalse();
+  }));
+
+  it('unlocks the controls after search errors', fakeAsync(() => {
+    apiService.getLocalSearchSuggestions.and.returnValue(throwError(() => new Error()));
+    apiService.buscarVideos.and.returnValue(throwError(() => new Error()));
+    component.searchForm.patchValue({ query: 'Caju' });
+    component.onQueryInput();
+    tick(300);
+    fixture.detectChanges();
+    const root = fixture.nativeElement;
+    const button = root.querySelector('.youtube-search');
+    expect(button.disabled).toBeFalse();
+    button.click();
+    fixture.detectChanges();
+    expect(apiService.buscarVideos).toHaveBeenCalled();
+    expect(root.querySelector('input').readOnly).toBeFalse();
+    expect(button.disabled).toBeFalse();
   }));
 
   it('should create', () => {

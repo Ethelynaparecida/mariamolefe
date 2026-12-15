@@ -13,6 +13,7 @@
         aria-label="Nome da música ou artista"
         enterkeyhint="search"
         formControlName="query"
+        [readOnly]="isLoading && source === 'youtube'"
         placeholder="Nome da música ou artista..."
         (input)="onQueryInput()"
       >
@@ -20,7 +21,7 @@
     </div>
 
     <ng-template #youtubeButton>
-      <button class="youtube-search" type="submit" [disabled]="isLoading && source === 'youtube'">
+      <button class="youtube-search" type="submit" [disabled]="isLoading">
         <svg viewBox="0 0 24 18" width="24" height="18" aria-hidden="true">
           <rect width="24" height="18" rx="5" fill="white"/>
           <path d="M10 5v8l7-4z" fill="#c50928"/>

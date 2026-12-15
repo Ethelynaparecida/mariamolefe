@@ -58,6 +58,8 @@
       background: transparent;
       color: var(--text);
 
+      &:read-only { cursor: wait; opacity: .7; }
+
       &::placeholder {
         color: rgba(184, 191, 211, 0.72);
       }
@@ -107,9 +109,9 @@
     cursor: pointer;
     box-shadow: 0 3px 16px #c5092833;
 
-    &:hover { background: #dc1030; }
+    &:hover:not(:disabled) { background: #dc1030; }
     &:focus-visible { outline: 2px solid var(--pink); outline-offset: 3px; }
-    &:disabled { cursor: wait; opacity: .8; }
+    &:disabled { cursor: wait; opacity: .55; }
   }
 
   .results-heading {

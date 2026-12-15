@@ -68,7 +68,7 @@ export class VideoComponent implements OnInit, OnDestroy {
 
   @HostListener('document:click', ['$event'])
   onDocumentClick(event: MouseEvent): void {
-    if (!this.searchContainer) {
+    if (this.isLoading || !this.searchContainer) {
       return;
     }
 
@@ -135,7 +135,7 @@ export class VideoComponent implements OnInit, OnDestroy {
   }
 
   onSearch(): void {
-    if (this.isLoading && this.source === 'youtube') return;
+    if (this.isLoading) return;
     this.runSearch('youtube');
   }
 
